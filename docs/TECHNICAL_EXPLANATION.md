@@ -1,105 +1,476 @@
-# Country Explorer – Technical Explanation (ITEC 345)
+# Country Explorer – Technical Explanation
+## ITEC 345 – Web Server-Side Programming
 
-> Read this document alongside the source files. It describes the implementation in this project. Confirm that the application and tests run in your own environment before submission.
+**Student:** Priyanka Jagdipsingh  
+**Project:** Country Explorer
+
+---
 
 ## Question 1 – Angular Architecture
 
-The application uses Angular's standalone-component architecture. `src/main.ts` starts the application with `bootstrapApplication(AppComponent, appConfig)`. `app.config.ts` registers the router and HttpClient providers. `app.routes.ts` maps the root URL to `HomeComponent`, `/country/:code` to `CountryDetailComponent`, `/favorites` to `FavoritesComponent`, `/contact` to `ContactComponent`, and `/about` to `AboutComponent`.
+Country Explorer was developed using Angular's standalone component architecture. The application is separated into components, services, models and routing files. This structure makes the application easier to organize and maintain.
 
-`AppComponent` is the application shell. It displays the shared header, navigation, favourite count, router outlet and footer. `HomeComponent` loads and filters the country list. `CountryDetailComponent` loads one country using its three-letter code. `FavoritesComponent` displays saved countries. `ContactComponent` contains the reactive form. `AboutComponent` explains the application.
+The main application files include `main.ts`, `app.config.ts`, `app.routes.ts` and `app.component.ts`.
 
-The API logic is placed in `CountryApiService` so that HTTP requests and error translation are not mixed into page presentation code. Angular dependency injection supplies the service when a component calls `inject(CountryApiService)`. The service is registered with `providedIn: 'root'`, making one application-wide instance available. Routing changes the displayed page through `router-outlet` without requiring a full browser page reload.
+The `main.ts` file starts the Angular application using `bootstrapApplication()`. The `app.config.ts` file provides the application's router and HTTP functionality. The `app.routes.ts` file defines the different pages users can access.
+
+The application contains several components:
+
+- **AppComponent:** Provides the main application layout, including shared navigation and the router outlet.
+- **HomeComponent:** Displays the country list and provides search and region filtering.
+- **CountryDetailComponent:** Displays additional information about a selected country.
+- **FavoritesComponent:** Displays countries saved by the user.
+- **ContactComponent:** Contains the contact form and its validation.
+- **AboutComponent:** Provides information about the application.
+
+The API functionality is separated into `CountryApiService`. This prevents HTTP requests from being placed directly inside the page components.
+
+Angular dependency injection allows the application to receive services when they are required. The API service uses `providedIn: 'root'`, which makes it available throughout the application.
+
+Angular routing allows users to navigate between pages without reloading the entire website.
 
 ## Question 2 – TypeScript
 
-`src/app/models/country.model.ts` defines interfaces such as `Country`, `CountryName`, `CountryFlag` and `Currency`. An interface describes the expected shape of an object. The `Country` interface documents fields returned by the REST Countries API and gives the application compile-time type checking and editor assistance.
+TypeScript is used throughout the application to define the structure and types of data.
 
-Without appropriate types, misspelled property names and assumptions about values may be harder to detect. TypeScript types do not validate the external server at runtime, so the service also checks that the response is an array. API data can still change or contain missing optional values; the template therefore uses optional chaining and fallback text.
+The file `src/app/models/country.model.ts` contains interfaces such as `Country`, `CountryName` and `Currency`.
+
+An interface is a description of the properties an object is expected to contain.
+
+For example, the Country interface represents information such as the country's name, three-letter country code, capital, region, population, flags, languages and currencies.
+
+I used interfaces because the application receives information from an external API. Having defined types makes it easier to access the correct properties and identify mistakes while writing code.
+
+Without interfaces, it would be easier to make mistakes when accessing API information. For example, a property could be misspelled or treated as the wrong data type.
+
+TypeScript also improves code readability and provides better assistance when working in Visual Studio Code.
 
 ## Question 3 – Data Binding
 
-Examples in `home.component.ts`:
-- Interpolation: `{{ country.name.common }}` displays a component value as text.
-- Property binding: `[src]="country.flags.svg || country.flags.png"` assigns a component value to the image source property.
-- Event binding: `(click)="favorites.toggle(country)"` calls a component/service method after a click.
-- Two-way binding: `[(ngModel)]="searchTerm"` keeps the search input and component property synchronised. `FormsModule` is imported for this feature.
+Data binding allows Angular components and their HTML templates to communicate.
 
-The component owns the data and state. Angular updates the template when the bound values change, and user events call methods that update component state.
+The application uses interpolation, property binding, event binding and two-way binding.
+
+### Interpolation
+
+Interpolation displays information from the component inside the template.
+
+An example from the home component is:
+
+`{{ country.name.common }}`
+
+This displays the common name of a country.
+
+### Property Binding
+
+Property binding allows a component value to be assigned to an HTML property.
+
+An example is:
+
+`[src]="country.flags.svg || country.flags.png"`
+
+This assigns the country's flag image URL to the image element.
+
+### Event Binding
+
+Event binding allows the application to respond to user actions.
+
+An example is:
+
+`(click)="favorites.toggle(country)"`
+
+When the user clicks the favourite button, the application calls the toggle method to add or remove the country from favourites.
+
+### Two-Way Binding
+
+Two-way binding keeps a component property and an input field synchronized.
+
+An example is:
+
+`[(ngModel)]="searchTerm"`
+
+When the user types into the search field, the searchTerm property is updated. The component then uses that value to filter the country list.
+
+These binding methods allow the application to respond dynamically to user interaction.
 
 ## Question 4 – API Integration
 
-`CountryApiService` uses Angular's `HttpClient`, injected by Angular and provided in `app.config.ts` using `provideHttpClient()`. `getAllCountries()` sends an HTTP GET request to the REST Countries `/all` endpoint. `getCountryByCode()` sends a GET request to `/alpha/{code}`. GET requests ask a server to return a resource without submitting a new resource.
+Country Explorer retrieves information from the public Countries.dev API.
 
-Requests are asynchronous because network response time is unpredictable. Angular HttpClient returns an RxJS `Observable`; an Observable represents a stream that can deliver a value, an error, or completion over time. The page subscribes to the Observable and updates its signals in the `next` and `error` callbacks. The loading signal is set to true before the request and false after a response or error. The template then renders the returned country information dynamically.
+The API service is located at:
+
+`src/app/core/country-api.service.ts`
+
+The service uses Angular's HttpClient to communicate with the API.
+
+HttpClient is an Angular service that allows applications to send HTTP requests and receive responses from servers.
+
+The application uses an HTTP GET request to retrieve country information.
+
+The API base URL is:
+
+`https://countries.dev`
+
+The `getAllCountries()` method creates HTTP parameters to request the country fields needed by the application. It then sends a GET request to the `/countries` endpoint.
+
+API requests are asynchronous because the application must wait for a response from an external server. The response may take time depending on the network and server.
+
+HttpClient returns an Observable from RxJS. An Observable represents data that can arrive over time, including asynchronous responses.
+
+The components subscribe to the Observable to receive the returned information. When the request succeeds, the country data is stored in the component and displayed in the template.
+
+The application does not use hardcoded country records as a replacement for the API. The country information is retrieved from the external service.
 
 ## Question 5 – Services and Dependency Injection
 
-`CountryApiService` centralises API URLs, request parameters, response checks and error messages. Putting all API code inside a component would mix data access with display logic and make reuse and testing more difficult. The service is marked `providedIn: 'root'` and is injected with Angular's `inject()` function. Dependency injection means Angular creates and supplies required dependencies rather than the component constructing them manually. Separating responsibilities makes code easier to maintain, reuse and unit test.
+The purpose of `CountryApiService` is to manage communication with the public API.
+
+It handles HTTP requests, processes the returned country information and provides readable error messages.
+
+Keeping API communication inside a service prevents components from becoming responsible for both retrieving data and displaying it.
+
+The service can be reused by different components and can be tested separately.
+
+The service uses:
+
+`@Injectable({ providedIn: 'root' })`
+
+This tells Angular that the service can be injected throughout the application.
+
+The service also uses:
+
+`private readonly http = inject(HttpClient);`
+
+This obtains an instance of Angular's HttpClient through dependency injection.
+
+Dependency injection is a feature that allows Angular to provide the objects and services a class needs instead of requiring the class to create them manually.
+
+Separating responsibilities makes the application easier to maintain, reuse and test.
 
 ## Question 6 – Forms and Validation
 
-`ContactComponent` uses a reactive form created with `FormBuilder` and `ReactiveFormsModule`. The controls are `fullName`, `email`, `topic` and `message`. Validators require a name, topic and message, require at least two name characters and ten message characters, and check the email format with `Validators.email`.
+The application contains a contact form in `ContactComponent`.
 
-The form values are accessed through `contactForm.controls`. `showError()` checks whether a control is invalid and has been touched or the user has attempted submission. The template displays a meaningful message beside an invalid field. `submit()` marks controls as touched and stops if the form is invalid. If valid, it shows a local success message and resets the form. This is a local demonstration feature; it does not transmit or persist an enquiry.
+The form uses Angular Reactive Forms. Reactive Forms allow the form structure and validation rules to be defined in the TypeScript component.
 
-Client-side validation gives immediate feedback in the browser and improves usability, but it can be bypassed. Server-side validation checks submitted data on the server and is necessary when data is sent to or stored by a backend. This project has no backend form endpoint, so it demonstrates client-side validation only.
+The component imports `FormBuilder`, `ReactiveFormsModule` and `Validators`.
+
+The form contains four controls:
+
+- Full name
+- Email address
+- Topic
+- Message
+
+The form uses validators to check that required fields are completed.
+
+The full name must contain at least two characters. The email address must follow a valid email format. The topic must be selected, and the message must contain at least ten characters.
+
+The `showError()` method checks whether a control is invalid and whether the user has interacted with it or attempted to submit the form.
+
+The form uses `[formGroup]="contactForm"` to connect the HTML form to the reactive form model.
+
+Each input uses `formControlName` to connect it to the corresponding form control.
+
+When the user submits the form, the `submit()` method checks whether the form is valid. If the form is invalid, all controls are marked as touched and the validation messages are displayed.
+
+If the form is valid, a local success message is displayed and the form is reset.
+
+The contact form is a local demonstration feature. It does not send information to a server.
+
+Client-side validation takes place in the browser and provides immediate feedback to users. Server-side validation takes place on a backend server and checks submitted information before it is processed or stored. Server-side validation is important because users can bypass browser-side validation.
 
 ## Question 7 – Error Handling
 
-The API service uses RxJS `catchError()` to convert request failures into readable errors. An `HttpErrorResponse` with status zero is treated as a network/connectivity failure; status 404 means the resource was not found; other HTTP statuses receive a general service error. The service also checks for an unexpected response shape. Page components subscribe with an `error` callback and store the message in an error signal. The template displays the message and a retry action where appropriate.
+Error handling is important because an external API request may fail.
 
-Error handling matters because asynchronous requests can fail after the page has rendered. Without explicit handling, users may see a blank area or have no indication of what happened.
+The application uses RxJS `catchError()` inside `CountryApiService` to handle unsuccessful requests.
+
+The service checks the type of error and provides a readable message.
+
+For example:
+
+- A status of zero indicates a network or connection problem.
+- A status of 404 indicates that the requested resource could not be found.
+- Other HTTP errors produce a general API error message.
+
+The service also checks whether the API response is an array. If the response does not have the expected structure, an error is generated.
+
+The components receive errors through the Observable's error callback and display an appropriate message.
+
+The home page also provides a retry option when country information cannot be loaded.
+
+This is important because users should receive useful feedback instead of seeing a blank page when an API request fails.
 
 ## Question 8 – Testing
 
-Unit tests check small parts of an application independently. `country-api.service.spec.ts` uses Angular's `provideHttpClientTesting()` and `HttpTestingController` to intercept HTTP requests. It checks a successful country-list response and a simulated network failure. `contact.component.spec.ts` checks that an empty form is invalid, valid data can be submitted, and an invalid email is rejected. `app.component.spec.ts` checks that the application shell and navigation render.
+Testing was performed using Angular testing utilities, Jasmine and Karma.
 
-A successful-outcome test checks expected behaviour when valid data is returned or entered. An unsuccessful-outcome test checks that the application responds safely to invalid data or a failed request. Run `npm test` and retain a screenshot of the actual test output as evidence. Do not report tests as passed unless they have run successfully.
+Unit testing checks individual parts of an application to determine whether they behave as expected.
+
+The project includes component tests, service tests and form validation tests.
+
+The `app.component.spec.ts` file checks that the main application component renders correctly.
+
+The `country-api.service.spec.ts` file tests the API service. It uses `HttpTestingController` to simulate HTTP requests without depending on a live API response.
+
+The service tests check:
+- Whether the service requests country information.
+- Whether returned country data is processed.
+- Whether a simulated network failure produces a readable error.
+
+The `contact.component.spec.ts` file tests the contact form, including invalid and valid form scenarios.
+
+Testing successful outcomes checks that the application behaves correctly when valid information is provided.
+
+Testing unsuccessful outcomes checks that the application handles invalid input or failed requests appropriately.
+
+The test command used was:
+
+`npm test`
+
+The recorded test run completed with:
+
+`TOTAL: 6 SUCCESS`
 
 ## Question 9 – Git and Scrum
 
-Git records changes to project files and supports recovery and collaboration. A commit is a saved snapshot of staged changes. A good commit message is short, specific and describes the change, for example `Add country search and region filter`. The product backlog is the ordered list of desired product features. The sprint backlog is the subset selected for a sprint, with tasks needed to complete it. Scrum provides a simple way to divide the work into small deliverables, track progress and review completed features. See `SCRUM_RECORD.md` for the proposed backlog and sprint record. Update its status honestly to reflect the work actually completed.
+Git was used for version control during the project.
+
+Git allows changes to project files to be tracked. It also makes it possible to return to earlier versions of the application.
+
+A commit is a saved snapshot of changes made to the project.
+
+A meaningful commit message explains what was changed. For example:
+
+`Initial commit - Country Explorer Angular application`
+
+GitHub was used to host the project's source code online.
+
+The repository is:
+
+`https://github.com/priyankasjs/country-explorer`
+
+The project was uploaded to the main branch using Git commands.
+
+Scrum principles were used to organize the project into smaller tasks. The product backlog contains the features planned for the application, while the sprint backlog contains the tasks selected for development.
+
+The work was divided into tasks such as setting up Angular, connecting the API, creating components, implementing search and filtering, building the form, testing and deployment.
+
+This approach helped organize the work and track the progress of the application.
 
 ## Question 10 – Code Walkthrough and Reflection
 
-### A. Component: `HomeComponent`
-1. `@Component(...)` tells Angular that the class is a component and identifies its selector, standalone imports and template.
-2. `inject(CountryApiService)` obtains the API service through dependency injection.
-3. `signal<Country[]>([])` creates reactive state for the returned countries.
-4. `loading` and `error` signals represent request status and feedback.
-5. `computed(...)` derives the visible list from the full country list, search term and selected region.
-6. `ngOnInit()` calls `loadCountries()` when the component is initialised.
-7. `loadCountries()` sets loading state, clears the old error and subscribes to the API Observable.
-8. The `next` callback stores the returned countries and ends loading. The `error` callback stores a readable message and ends loading.
-9. The template uses `@if` to show loading, error, empty-result or country-grid states. `@for` repeats a card for each country.
-10. `[(ngModel)]` binds the search and region controls. Removing the bindings would stop user input from updating the filters.
+### A. Angular Component – HomeComponent
 
-### B. API service: `CountryApiService`
-1. `@Injectable({ providedIn: 'root' })` makes the service injectable throughout the application.
-2. `inject(HttpClient)` obtains Angular's HTTP client.
-3. `baseUrl` stores the API root in one place.
-4. `HttpParams` adds a `fields` query parameter so the API returns only the fields used by the application.
-5. `http.get<Country[]>(...)` performs a GET request and declares the expected response type.
-6. `map(...)` checks that the returned value is an array; an unexpected shape becomes an error.
-7. `catchError(...)` routes request or mapping errors through the service's error handler.
-8. `handleError(...)` translates network and HTTP failures into messages the UI can display. Without this handling, users would receive less useful feedback.
+File: `src/app/pages/home/home.component.ts`
 
-### C. Form: `ContactComponent`
-1. `FormBuilder` is injected to create the form group.
-2. `nonNullable.group(...)` creates named controls whose values are strings rather than nullable strings.
-3. Validators define the minimum acceptable values and formats.
-4. `[formGroup]` connects the HTML form to the reactive form model.
-5. `formControlName` connects each input to its matching control.
-6. `showError(...)` prevents error text from appearing before the user interacts with a field or attempts submission.
-7. `(ngSubmit)="submit()"` invokes the submit method.
-8. `markAllAsTouched()` exposes validation messages when a user tries to submit invalid information.
-9. The `invalid` check prevents invalid submissions. If removed, the success path could run with invalid values.
-10. Valid data displays a local confirmation and the form is reset. No backend submission occurs.
+**1. Imports**
 
-### Reflection – complete in your own words
+The component imports Angular functionality such as `Component`, `OnInit`, `inject`, `signal` and `computed`.
 
-The assignment asks for two genuine challenges and how they were resolved. Do not claim experiences that did not happen. After you run the project, replace the prompts below with your actual experience:
+These allow the component to manage its state and update the template when values change.
 
-- Challenge 1: [Describe a real issue you encountered, the error or symptom, and the steps you took to fix it.]
-- Challenge 2: [Describe another real issue, how you investigated it, and what you learned.]
-- What I learned: [Explain which Angular concept you understand better after completing and testing the project.]
+**2. FormsModule and RouterLink**
+
+`FormsModule` provides support for two-way binding through `ngModel`.
+
+`RouterLink` allows users to navigate to country detail pages.
+
+**3. CountryApiService**
+
+`private readonly api = inject(CountryApiService);`
+
+This injects the API service so the component can retrieve country information.
+
+**4. FavoritesService**
+
+`readonly favorites = inject(FavoritesService);`
+
+This provides access to the favourites functionality.
+
+**5. Country signal**
+
+`readonly countries = signal<Country[]>([]);`
+
+This creates a reactive variable that stores the country information returned by the API.
+
+**6. Loading and error signals**
+
+The loading signal tracks whether country information is being retrieved.
+
+The error signal stores an error message if the request fails.
+
+**7. Search and region properties**
+
+`searchTerm` stores the search text, while `selectedRegion` stores the currently selected region.
+
+These values are used to filter the country list.
+
+**8. Computed filtered country list**
+
+`filteredCountries` uses `computed()` to produce the list of countries that match the search term and selected region.
+
+The country names are also sorted alphabetically.
+
+**9. ngOnInit()**
+
+`ngOnInit()` calls `loadCountries()` when the component is initialized.
+
+This ensures that country information is requested when the home page loads.
+
+**10. loadCountries()**
+
+The method sets the loading signal to true and clears any previous error.
+
+It then subscribes to the API service.
+
+When the request succeeds, the country information is stored in the countries signal.
+
+When the request fails, the error message is stored and the loading state is stopped.
+
+**11. clearFilters()**
+
+This method resets the search field and region selection so the visitor can view the full country list again.
+
+### B. API Service – CountryApiService
+
+File: `src/app/core/country-api.service.ts`
+
+**1. Injectable decorator**
+
+`@Injectable({ providedIn: 'root' })`
+
+This makes the service available through Angular dependency injection.
+
+**2. HttpClient**
+
+`private readonly http = inject(HttpClient);`
+
+This obtains the HttpClient instance used to send HTTP requests.
+
+**3. Base URL**
+
+`private readonly baseUrl = 'https://countries.dev';`
+
+This stores the API address in one place so it can be reused.
+
+**4. getAllCountries()**
+
+This method returns an Observable containing country information.
+
+**5. HttpParams**
+
+The method creates a query parameter called `fields`. This identifies the country information requested from the API.
+
+**6. HTTP GET request**
+
+`this.http.get<unknown>(`${this.baseUrl}/countries`, { params })`
+
+This sends a GET request to retrieve the country records.
+
+**7. Response validation**
+
+`Array.isArray(response)`
+
+This checks that the API response is an array before attempting to process it.
+
+If the response is not an array, an error is generated.
+
+**8. map()**
+
+The `map()` operator processes the returned records using `convertCountry()`.
+
+This converts the API response into the Country structure used by the application.
+
+**9. catchError()**
+
+The `catchError()` operator handles errors that occur during the request or response processing.
+
+**10. handleError()**
+
+The `handleError()` method converts technical errors into readable messages.
+
+It distinguishes between network errors, missing resources and other HTTP errors.
+
+### C. Contact Form – ContactComponent
+
+File: `src/app/pages/contact/contact.component.ts`
+
+**1. Form imports**
+
+The component imports `FormBuilder`, `ReactiveFormsModule` and `Validators`.
+
+These provide the functionality required to create and validate the contact form.
+
+**2. FormBuilder injection**
+
+`private readonly fb = inject(FormBuilder);`
+
+This obtains the FormBuilder service through dependency injection.
+
+**3. Form group**
+
+`readonly contactForm = this.fb.nonNullable.group({...});`
+
+This creates the reactive form and its controls.
+
+**4. Validators**
+
+The validators check required fields, minimum character lengths and email format.
+
+They prevent users from submitting incomplete or incorrectly formatted information.
+
+**5. showError()**
+
+This method checks whether a form control is invalid and whether it has been touched or the user has attempted submission.
+
+It controls when validation messages are displayed.
+
+**6. submit()**
+
+This method is called when the user submits the form.
+
+It first records that submission has been attempted.
+
+**7. Invalid form check**
+
+`if (this.contactForm.invalid)`
+
+This checks whether the form contains invalid information.
+
+**8. markAllAsTouched()**
+
+This marks all controls as touched so validation messages can be displayed.
+
+**9. Valid submission**
+
+If the form is valid, the user's name is stored for the confirmation message and the success state is updated.
+
+**10. Form reset**
+
+The form controls are reset after a successful local submission.
+
+The form does not send information to a backend server.
+
+### Challenges and Resolutions
+
+**Challenge 1 – API connection problem**
+
+During development, the original country API request caused a browser access problem. The application could not retrieve the information successfully.
+
+I investigated the problem and changed the API service to use the Countries.dev endpoint. I updated the request and response conversion to work with the returned data structure. After this change, the country information loaded successfully.
+
+**Challenge 2 – Testing configuration**
+
+When I first ran the tests, the testing environment encountered configuration and TypeScript issues. Some tests also failed because the expected API endpoint in the test file did not match the endpoint used by the service.
+
+I corrected the testing configuration, installed the required Jasmine type definitions and updated the service test expectations. I then restarted the TypeScript server and ran the tests again. The final recorded result was six successful tests.
+
+### Conclusion
+
+Developing Country Explorer helped me understand how Angular components, services, routing, data binding and TypeScript work together.
+
+I also gained practical experience using HttpClient and Observables to retrieve external data, implementing reactive forms, handling errors, writing tests and deploying an Angular application.
+
+The project showed me the importance of separating application responsibilities, testing code and keeping track of development changes using Git.
