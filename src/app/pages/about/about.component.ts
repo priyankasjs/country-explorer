@@ -1,0 +1,5 @@
+import { Component } from '@angular/core';
+@Component({ selector: 'app-about', standalone: true, template: `
+  <section class="content-section page-section about-page"><p class="eyebrow">ABOUT THE PROJECT</p><h1>Curiosity has no borders.</h1><p class="lead">Country Explorer is an educational web application that makes country information easy to discover.</p><div class="about-columns"><article><span class="about-number">01</span><h2>Discover</h2><p>Browse countries and learn about their capitals, regions, populations, languages and currencies.</p></article><article><span class="about-number">02</span><h2>Explore</h2><p>Search by country name, filter by region and open a dedicated country profile for more details.</p></article><article><span class="about-number">03</span><h2>Save</h2><p>Build a personal list of favourite countries. Saved items remain in this browser using local storage.</p></article></div><p class="source-note">Country information is retrieved from the public REST Countries API. The information is provided for educational purposes.</p></section>
+` })
+export class AboutComponent {}

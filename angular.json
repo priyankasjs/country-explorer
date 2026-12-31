@@ -1,0 +1,34 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "newProjectRoot": "projects",
+  "projects": {
+    "country-explorer": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/main.ts",
+            "tsConfig": "tsconfig.app.json",
+            "assets": [{ "glob": "**/*", "input": "public" }],
+            "styles": ["src/styles.css"]
+          },
+          "configurations": {
+            "production": { "budgets": [{ "type": "initial", "maximumWarning": "1mb", "maximumError": "2mb" }, { "type": "anyComponentStyle", "maximumWarning": "8kb", "maximumError": "12kb" }], "outputHashing": "all" },
+            "development": { "optimization": false, "extractLicenses": false, "sourceMap": true }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": { "builder": "@angular/build:dev-server", "configurations": { "production": { "buildTarget": "country-explorer:build:production" }, "development": { "buildTarget": "country-explorer:build:development" } }, "defaultConfiguration": "development" },
+        "test": { "builder": "@angular/build:karma", "options": { "tsConfig": "tsconfig.spec.json", "karmaConfig": "karma.conf.cjs", "polyfills": ["zone.js", "zone.js/testing"], "styles": ["src/styles.css"] } }
+      }
+    }
+  },
+  "cli": {
+    "analytics": false
+  }
+}
